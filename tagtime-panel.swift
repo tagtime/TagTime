@@ -42,6 +42,11 @@ class KeyablePanel: NSPanel {
 // then click-again-to-focus-field dance)
 class ClickField: NSTextField {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  func focusAtEnd() {
+    window?.makeFirstResponder(self)
+    currentEditor()?.selectedRange = NSRange(location: stringValue.utf16.count, length: 0)
+  }
 }
 
 let bgRed = NSColor(calibratedRed: 0.87, green: 0.08, blue: 0.08, alpha: 1.0)
@@ -140,9 +145,7 @@ class Transcript: NSTextView {
   override func mouseDown(with event: NSEvent) {
     super.mouseDown(with: event)  // the whole click-or-drag selection loop
     if selectedRange.length == 0 {
-      window?.makeFirstResponder(input)
-      input.currentEditor()?.selectedRange =
-        NSRange(location: (input.stringValue as NSString).length, length: 0)
+      input.focusAtEnd()
     }
   }
 }
@@ -268,7 +271,7 @@ class Actions: NSObject, NSWindowDelegate {
   // half-typed answer.
   func windowDidBecomeKey(_ n: Notification) {
     if input.isEnabled && input.currentEditor() == nil {
-      (n.object as! NSWindow).makeFirstResponder(input)
+      input.focusAtEnd()
     }
   }
   func windowWillClose(_ n: Notification) {

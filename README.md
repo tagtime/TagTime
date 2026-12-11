@@ -10,6 +10,12 @@ for the origin story.
 
 ---
 
+## Possible Next Tasks
+
+* [BEP] Ping sound sometimes repeats over and over when laptop wakes up
+
+---
+
 So much is out of date in this README but TagTime is thriving in various ways.
 Check out 
 [tagtime.com](https://tagtime.com "The domain tagti.me points to this GitHub page")

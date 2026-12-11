@@ -3,6 +3,8 @@
 # and/or launch ping.pl for the current ping.
 # This should be called by the daemon (tagtimed.pl) every time a ping is due.
 
+use POSIX qw(_exit);
+
 $launchTime = time();
 
 require "$ENV{HOME}/.tagtimerc";
@@ -110,7 +112,31 @@ sub launch {
     else { system("$playsound") == 0 or print "SYSERR: $playsound\n"; }
   }
   $cmd = popcmd($t);
-  system($cmd) == 0 or print "SYSERR: $cmd\n";
+  popup($cmd) == 0 or print "SYSERR: $cmd\n";
+}
+
+# Keep AppKit's unmatched window-move warning out of the launcher's stderr.
+sub popup {
+  my ($cmd) = @_;
+  return system($cmd) unless $cmd =~ /\A(['"]?)\Q${path}TagTime\E\1\s/;
+
+  pipe(my $err, my $writer) or die $!;
+  my $pid = fork();
+  return -1 unless defined $pid;
+  if ($pid == 0) {
+    open(STDERR, '>&', $writer) or die $!;
+    exec $cmd or _exit(127);
+  }
+  local @SIG{qw(INT QUIT)} = ('IGNORE', 'IGNORE'); # like system() while waiting
+  close($writer) or die $!;
+  my $stamp = qr/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+/;
+  my $prefix = qr/(?:(?:$stamp )?TagTime)?\[$pid:\d+\]/;
+  my $text = 'Warning: Window move completed without beginning';
+  while (my $line = <$err>) {
+    print STDERR $line unless $line =~ /\A$prefix \Q$text\E$/;
+  }
+  waitpid($pid, 0);
+  return $?;
 }
 
 # Pop up an editor on the ping log, using $EDPOP from the settings file.

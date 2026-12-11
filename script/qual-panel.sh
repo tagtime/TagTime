@@ -42,7 +42,7 @@ panelpid=$!
 sleep 1
 asn=$(lsappinfo find pid=$panelpid)
 apptype=$(lsappinfo info -only ApplicationType "$asn")
-dispname=$(lsappinfo info -only LSDisplayName "$asn")
+dispname=$(lsappinfo -all info -only LSDisplayName "$asn")
 wait "$panelpid"
 case "$apptype" in
   *Foreground*) ;;
@@ -54,5 +54,11 @@ case "$dispname" in
   *) echo "FAIL: expected LSDisplayName=TagTime (cmd-tab label), got: $dispname"
      fails=$((fails+1)) ;;
 esac
+
+qualdir=$(mktemp -d) || exit 1
+trap 'rm -rf "$qualdir"' EXIT
+cat script/qual-caret.swift tagtime-panel.swift > "$qualdir/main.swift" || exit 1
+swiftc -o "$qualdir/TagTime" "$qualdir/main.swift" || exit 1
+"$qualdir/TagTime" /bin/cat || fails=$((fails+1))
 
 if [ "$fails" -eq 0 ]; then echo "PASS: all quals green"; else echo "$fails qual(s) red"; exit 1; fi
