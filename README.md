@@ -12,7 +12,8 @@ for the origin story.
 
 ## Possible Next Tasks
 
-* [BEP] Ping sound sometimes repeats over and over when laptop wakes up
+* [BEP] Ping sound sometimes repeats over and over when laptop wakes up; but maybe only when using my monitor's speakers.
+* [WID] 58:80: execution error: iTerm got an error: Can’t get window id 225975. (-1728)
 
 ---
 

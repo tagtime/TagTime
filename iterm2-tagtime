@@ -16,6 +16,7 @@ make_window() {
   osascript <<EOF
 tell application "iTerm2"
   set newWindow to (create window with profile "TagTime" command "$@")
+  if newWindow is missing value then return ""
   -- macOS 26 defers or reverts single activations from background processes
   -- (see https://developer.apple.com/forums/thread/807805), so land the
   -- initial popup with a short dense burst of raise attempts -- perceptually
@@ -23,14 +24,18 @@ tell application "iTerm2"
   -- "activate" (the app self-activating) is the only raise macOS lets a
   -- background process land; gentler per-window raises get denied, at the
   -- cost that all the app's windows come forward, ours selected on top.
-  repeat 10 times
-    if not (exists newWindow) then exit repeat
-    select newWindow
-    activate
-    delay 0.3
-  end repeat
-  if exists newWindow then return id of newWindow
-  return ""
+  try
+    repeat 10 times
+      select newWindow
+      activate
+      delay 0.3
+    end repeat
+    return id of newWindow
+  on error m number n
+    -- -1728 means the window closed mid-burst, which is fine; rethrow others
+    if n is not -1728 then error m number n
+    return ""
+  end try
 end tell
 EOF
 }
@@ -85,8 +90,7 @@ fi
 # vi mid-edit, so in that case leave the window to the profile's
 # close-on-end.
 if [ -n "$pid" ] && [ -n "$winid" ]; then
-  osascript -e "tell application \"iTerm2\"" \
-            -e "if exists window id $winid then close window id $winid" \
-            -e "end tell"
+  # single filtered close avoids the exists-then-close TOCTOU (-1728) race
+  osascript -e "tell application \"iTerm2\" to close (windows whose id is $winid)"
 fi
 exit 0
